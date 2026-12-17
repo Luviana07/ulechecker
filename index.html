@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6b5c">
+  <title>Ule Checker v1.0</title>
+  <style>
+    /* -------------------- Temel değişkenler ve sıfırlama -------------------- */
+    :root {
+      --petrol: #b10085;
+      --petrol-dark: #62096c;
+      --orange: #d97706;
+      --orange-soft: #fff4e5;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --ink: #172321;
+      --muted: #6b7b77;
+      --line: #dce7e3;
+      --danger: #c2410c;
+      --shadow: 0 10px 30px rgba(17, 52, 46, .08);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, .drop-zone:focus-visible { outline: 3px solid rgba(217, 119, 6, .35); outline-offset: 2px; }
+    .hidden { display: none !important; }
+
+    /* -------------------- Üst bar -------------------- */
+    .topbar {
+      background: linear-gradient(125deg, var(--petrol-dark), var(--petrol));
+      color: white;
+      padding: 22px max(20px, calc((100vw - 1240px) / 2));
+    }
+    .topbar-inner { max-width: 1240px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 220px; }
+    .brand-mark { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: rgba(255,255,255,.14); font-size: 23px; }
+    .brand h1 { margin: 0; font-size: clamp(1.05rem, 2vw, 1.42rem); letter-spacing: -.02em; }
+    .brand p { margin: 2px 0 0; color: rgba(255,255,255,.75); font-size: .8rem; }
+    .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .btn { border: 1px solid transparent; border-radius: 11px; padding: 9px 12px; font-weight: 700; font-size: .84rem; transition: transform .15s, background .15s, border-color .15s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-light { background: rgba(255,255,255,.13); color: white; border-color: rgba(255,255,255,.2); }
+    .btn-light:hover { background: rgba(255,255,255,.22); }
+    .btn-primary { background: var(--petrol); color: white; }
+    .btn-orange { background: var(--orange); color: white; }
+    .btn-soft { background: var(--orange-soft); color: #9a4f00; border-color: #f9d7a5; }
+    .btn-ghost { background: #f7faf9; color: var(--petrol); border-color: var(--line); }
+    .btn-danger { color: var(--danger); background: #fff7f4; border-color: #f2c8b8; }
+    .btn-icon { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; }
+
+    /* -------------------- Sayfa düzeni ve dashboard -------------------- */
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
+    .dashboard { display: grid; gap: 18px; margin-bottom: 22px; }
+    .date-row { display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; }
+    .date-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .date-nav .btn { color: var(--petrol); background: var(--card); border-color: var(--line); }
+    .date-nav .today { background: var(--petrol); color: white; border-color: var(--petrol); }
+    .date-label { font-size: 1.15rem; font-weight: 800; text-transform: capitalize; min-width: 210px; }
+    .date-picker { border: 1px solid var(--line); padding: 8px 10px; border-radius: 10px; background: white; color: var(--petrol); }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    .summary-card { background: var(--card); border: 1px solid rgba(220,231,227,.8); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .summary-card small { color: var(--muted); font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+    .summary-value { display: block; margin: 4px 0 0; font-size: 1.65rem; font-weight: 850; color: var(--petrol-dark); letter-spacing: -.03em; }
+    .summary-sub { color: var(--muted); font-size: .82rem; }
+    .progress { height: 9px; overflow: hidden; background: #e9f0ed; border-radius: 99px; margin-top: 12px; }
+    .progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--orange), #f59e0b); border-radius: inherit; transition: width .25s; }
+    .saved-days { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+    .saved-days-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .saved-days-head strong { color: var(--petrol-dark); }
+    .saved-days-head span { color: var(--muted); font-size: .75rem; }
+    .day-list { display: flex; gap: 9px; overflow-x: auto; padding-bottom: 2px; }
+    .day-chip { flex: 0 0 auto; min-width: 72px; padding: 8px 11px; border: 1px solid var(--line); background: #fbfdfc; border-radius: 12px; color: var(--petrol); text-align: left; position: relative; }
+    .day-chip.active { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(217,119,6,.13); }
+    .day-chip b, .day-chip small { display: block; }
+    .day-chip b { font-size: .9rem; }
+    .day-chip small { color: var(--muted); font-size: .68rem; }
+    .photo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); position: absolute; top: 8px; right: 8px; }
+
+    /* -------------------- Ana iki kolon -------------------- */
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, .85fr); gap: 20px; align-items: start; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-head { padding: 19px 20px 14px; display: flex; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid #edf2f0; }
+    .card-head h2 { margin: 0; color: var(--petrol-dark); font-size: 1.05rem; }
+    .card-head p { margin: 4px 0 0; font-size: .78rem; color: var(--muted); }
+    .task-list { padding: 8px 12px; }
+    .task-row { display: grid; grid-template-columns: 22px 30px minmax(120px, 1fr) 145px 95px 76px; align-items: center; gap: 9px; min-height: 62px; padding: 8px; border-bottom: 1px solid #eef3f1; transition: background .15s, opacity .15s; }
+    .task-row:last-child { border-bottom: 0; }
+    .task-row.dragging { opacity: .45; background: #f2f8f6; }
+    .drag-handle { cursor: grab; color: #a3b2ae; user-select: none; text-align: center; font-size: 1.1rem; }
+    .check { appearance: none; width: 21px; height: 21px; border: 2px solid #a7bdb7; border-radius: 7px; margin: 0; position: relative; cursor: pointer; }
+    .check:checked { background: var(--petrol); border-color: var(--petrol); }
+    .check:checked::after { content: "✓"; color: white; font-size: 14px; position: absolute; left: 3px; top: -2px; font-weight: 900; }
+    .task-name, .task-category, .time-input { border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 7px 8px; min-width: 0; color: var(--ink); }
+    .task-name { font-weight: 700; }
+    .task-name:focus, .task-category:focus, .time-input:focus { border-color: var(--line); background: #fafdfc; outline: 0; }
+    .task-name.done { color: #8a9995; text-decoration: line-through; }
+    .task-category { color: var(--petrol); font-size: .77rem; font-weight: 700; background: #f3f8f6; }
+    .time-input { width: 100%; color: var(--petrol-dark); font-weight: 800; text-align: center; }
+    .task-actions { display: flex; justify-content: flex-end; gap: 3px; }
+    .task-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+    .add-task { border-top: 1px solid #edf2f0; padding: 14px; display: grid; grid-template-columns: minmax(130px, 1fr) 75px 75px 110px 90px; gap: 7px; }
+    .field { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-width: 0; background: #fff; }
+    .field::placeholder { color: #9aaca7; }
+    .list-foot { padding: 0 20px 16px; display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .82rem; }
+    .list-foot strong { color: var(--petrol-dark); }
+
+    /* -------------------- Kronometre -------------------- */
+    .tabs { display: flex; gap: 5px; padding: 12px 12px 0; background: #fafcfb; border-radius: var(--radius) var(--radius) 0 0; }
+    .tab { flex: 1; border: 0; background: transparent; padding: 11px 8px; color: var(--muted); border-bottom: 3px solid transparent; font-weight: 800; }
+    .tab.active { color: var(--petrol); border-bottom-color: var(--orange); }
+    .stopwatch { background: #000; color: #f5f5f7; padding: 27px 20px 20px; border-radius: 0 0 var(--radius) var(--radius); }
+    .timer-state { color: #9d9da3; font-size: .75rem; text-align: center; text-transform: uppercase; letter-spacing: .11em; }
+    .timer-display { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.08em; text-align: center; margin: 12px 0 22px; color: #fff; }
+    .timer-display .hundredths { font-size: .6em; color: #c9c9cc; }
+    .timer-controls { display: flex; justify-content: space-between; gap: 20px; padding: 0 12px; }
+    .round-btn { width: 72px; height: 72px; border-radius: 50%; border: 1px solid #38383d; background: #1c1c1e; color: #f5f5f7; display: grid; place-items: center; font-weight: 800; font-size: .82rem; }
+    .round-btn.start { color: #4ade80; }
+    .round-btn.stop { color: #ff6b60; }
+    .lap-list { margin-top: 25px; border-top: 1px solid #303035; max-height: 290px; overflow-y: auto; }
+    .lap-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: center; padding: 12px 3px; border-bottom: 1px solid #303035; font-size: .8rem; }
+    .lap-row strong { color: #fff; }
+    .lap-row span { color: #b5b5ba; font-variant-numeric: tabular-nums; }
+    .lap-row .btn { padding: 6px 8px; font-size: .7rem; }
+    .no-laps { color: #89898f; font-size: .8rem; padding: 18px 3px; text-align: center; }
+
+    /* -------------------- Görsel yükleme ve lightbox -------------------- */
+    .screen-panel { padding: 20px; }
+    .drop-zone { border: 2px dashed #b7cbc5; border-radius: 15px; padding: 30px 15px; text-align: center; color: var(--muted); background: #fbfdfc; transition: .15s; }
+    .drop-zone.dragover { border-color: var(--orange); background: var(--orange-soft); }
+    .drop-zone strong { display: block; color: var(--petrol-dark); margin-bottom: 5px; }
+    .photo-preview { position: relative; margin-top: 15px; border-radius: 13px; overflow: hidden; background: #eef4f2; }
+    .photo-preview img { width: 100%; display: block; max-height: 370px; object-fit: contain; cursor: zoom-in; }
+    .photo-actions { position: absolute; right: 9px; bottom: 9px; display: flex; gap: 6px; }
+    .photo-actions .btn { box-shadow: 0 3px 12px rgba(0,0,0,.18); }
+    .lightbox { position: fixed; z-index: 20; inset: 0; background: rgba(0,0,0,.82); display: grid; place-items: center; padding: 25px; }
+    .lightbox img { max-width: 95vw; max-height: 90vh; object-fit: contain; border-radius: 8px; }
+    .lightbox-close { position: fixed; top: 18px; right: 20px; }
+
+    /* -------------------- Yardımcı sınıflar, mobil ve yazdırma -------------------- */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .toast { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; padding: 11px 15px; border-radius: 12px; color: white; background: #183c35; box-shadow: var(--shadow); transition: .2s; font-size: .85rem; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 900px) { .content-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) {
+      .topbar { padding: 16px; }
+      .topbar-inner { align-items: flex-start; flex-direction: column; gap: 14px; }
+      .tools { justify-content: flex-start; }
+      main { padding: 17px 12px 34px; }
+      .summary-grid { grid-template-columns: 1fr; gap: 9px; }
+      .summary-card { padding: 14px; }
+      .summary-value { font-size: 1.4rem; }
+      .date-label { min-width: auto; width: 100%; }
+      .date-nav { width: 100%; }
+      .date-nav .btn { flex: 1; }
+      .date-picker { width: 100%; }
+      .task-row { grid-template-columns: 22px minmax(90px, 1fr) 72px 32px; gap: 5px; }
+      .task-row .task-category, .task-row .drag-handle { display: none; }
+      .add-task { grid-template-columns: 1fr 60px 60px; }
+      .add-task .field:nth-child(4), .add-task .btn { grid-column: span 3; }
+      .content-grid { gap: 14px; }
+      .lap-row { grid-template-columns: 1fr auto; }
+      .lap-row span { grid-column: 1 / 2; }
+      .lap-row .btn { grid-column: 2; grid-row: 1 / 3; }
+    }
+    @media print {
+      body { background: white; }
+      .topbar { color: #000; background: white; padding: 0 0 15px; border-bottom: 2px solid var(--petrol); }
+      .brand-mark, .tools, .date-nav .btn, .date-picker, .tabs, .stopwatch, .drop-zone, .photo-actions, .task-actions, .drag-handle, .add-task, .lightbox, .toast { display: none !important; }
+      main { padding: 20px 0; max-width: none; }
+      .content-grid { display: block; }
+      .card { box-shadow: none; border-color: #ddd; margin-bottom: 18px; }
+      .screen-panel { padding: 12px; }
+      .summary-card { box-shadow: none; }
+      .task-row { grid-template-columns: 25px 1fr 90px 90px; }
+      .task-category { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⏱</div>
+        <div><h1>Ule Checker v1.0 <3 </h1></div>
+      </div>
+      <div class="tools" aria-label="Yardımcı araçlar">
+        <button class="btn btn-light" id="exportBtn">⬇ Yedekle</button>
+        <button class="btn btn-light" id="importBtn">⬆ Yükle</button>
+        <input id="importInput" class="hidden" type="file" accept="application/json">
+        <button class="btn btn-light" id="printBtn">▣ Yazdır / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="dashboard" aria-labelledby="dashboardTitle">
+      <div class="date-row">
+        <div>
+          <span class="sr-only" id="dashboardTitle">Gün seçimi ve özet</span>
+          <div class="date-label" id="dateLabel"></div>
+        </div>
+        <div class="date-nav">
+          <button class="btn" id="previousDay">‹ Önceki Gün</button>
+          <button class="btn today" id="todayBtn">Bugün</button>
+          <button class="btn" id="nextDay">Sonraki Gün ›</button>
+          <label class="sr-only" for="datePicker">Tarih seç</label>
+          <input class="date-picker" id="datePicker" type="date">
+        </div>
+      </div>
+      <div class="summary-grid">
+        <article class="summary-card"><small>Toplam Çalışma Süresi</small><span class="summary-value" id="totalDuration">00:00:00</span><span class="summary-sub">Görev süreleri toplamı</span></article>
+        <article class="summary-card"><small>Tamamlanan / Toplam Görev</small><span class="summary-value" id="taskCount">0 / 0</span><span class="summary-sub" id="taskCountSub">Bugün için görev yok</span></article>
+        <article class="summary-card"><small>Yüzde İlerleme</small><span class="summary-value" id="progressText">0%</span><span class="summary-sub">Görev tamamlama oranı</span><div class="progress"><span id="progressBar" style="width:0%"></span></div></article>
+      </div>
+      <div class="saved-days">
+        <div class="saved-days-head"><strong>Kayıtlı Günler</strong><span id="savedDaysHint">Veri veya fotoğraf içeren günler</span></div>
+        <div class="day-list" id="savedDays"></div>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <article class="card" aria-labelledby="tasksTitle">
+        <div class="card-head"><div><h2 id="tasksTitle">Görevler & Dersler</h2><p>Sırala, süre ekle ve ilerlemeni işaretle.</p></div><span class="btn btn-soft" id="taskTotalBadge">0 görev</span></div>
+        <div class="task-list" id="taskList"></div>
+        <form class="add-task" id="addTaskForm">
+          <label class="sr-only" for="newTaskName">Görev adı</label><input class="field" id="newTaskName" required placeholder="Yeni görev / konu">
+          <label class="sr-only" for="newTaskMin">Dakika</label><input class="field" id="newTaskMin" type="number" min="0" max="999" value="0" placeholder="dk">
+          <label class="sr-only" for="newTaskSec">Saniye</label><input class="field" id="newTaskSec" type="number" min="0" max="59" value="0" placeholder="sn">
+          <label class="sr-only" for="newTaskCategory">Kategori</label><input class="field" id="newTaskCategory" placeholder="Ders / etiket (opsiyonel)">
+          <button class="btn btn-primary" type="submit">＋ Ekle</button>
+        </form>
+        <div class="list-foot"><span><strong id="taskMinutes">00:00:00</strong> planlandı</span><span>Satırları sürükleyerek sırala</span></div>
+      </article>
+
+      <aside class="card" aria-label="Kronometre ve ekran görüntüsü">
+        <div class="tabs" role="tablist">
+          <button class="tab active" id="timerTab" role="tab" aria-selected="true" data-panel="timerPanel">⏱ Kronometre</button>
+          <button class="tab" id="screenTab" role="tab" aria-selected="false" data-panel="screenPanel">▣ Ekran Görüntüsü</button>
+        </div>
+        <section id="timerPanel" class="stopwatch" role="tabpanel">
+          <div class="timer-state" id="timerState">Hazır</div>
+          <div class="timer-display"><span id="timerMain">00:00:00</span><span class="hundredths" id="timerHundredths">,00</span></div>
+          <div class="timer-controls"><button class="round-btn" id="lapResetBtn">Tur</button><button class="round-btn start" id="startStopBtn">Başlat</button></div>
+          <div class="lap-list" id="lapList"></div>
+        </section>
+        <section id="screenPanel" class="screen-panel hidden" role="tabpanel">
+          <div class="drop-zone" id="dropZone" tabindex="0"><strong>Fotoğrafı buraya bırak</strong><span>veya seçmek için tıkla · JPG/PNG</span><input id="photoInput" class="hidden" type="file" accept="image/*"></div>
+          <div id="photoPreview"></div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotoğrafı büyüt"><button class="btn btn-light lightbox-close" id="closeLightbox">Kapat ✕</button><img id="lightboxImage" alt="Büyütülmüş ekran görüntüsü"></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    "use strict";
+    /* -------------------- Uygulama veri modeli -------------------- */
+    const STORAGE_KEY = "study-tracker-v1";
+    const SEED_DATE = "2026-12-17";
+    const pad = (value) => String(value).padStart(2, "0");
+    const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const blankDay = () => ({ tasks: [], laps: [], photo: null, stopwatch: { elapsedMs: 0, running: false, startedAt: null, lastLapTotalMs: 0 } });
+    const seedTasks = [
+      ["Anayasa 14 - 15 - 16. video", 65, 39, "Anayasa"],
+      ["Matematik 12 - 13 - 14 - 15. video", 99, 24, "Matematik"],
+      ["Anayasa tekrar okuması 1-28 s. (Anayasal gelişmeler)", 37, 3, "Anayasa"],
+      ["Anayasa 17 - 18 - 19. video", 68, 44, "Anayasa"],
+      ["İslamiyet öncesi tekrar okuması", 31, 1, "Tarih"],
+      ["İslamiyet öncesi soru çözümü - yanlış analizi", 51, 3, "Tarih"],
+      ["Anayasa tekrar okuması 29-58. s. (Cumhuriyetin nitelikleri)", 45, 26, "Anayasa"]
+    ];
+    const seedLaps = [
+      ["Anayasa 14 - 15 - 16. video", 65, 39], ["Matematik 12 - 13 - 14 - 15. video", 99, 24],
+      ["Anayasa tekrar okuması 1-28 s.", 37, 3], ["Anayasa 17 - 18 - 19. video", 68, 44],
+      ["İslamiyet öncesi tekrar okuması", 31, 1], ["İslamiyet öncesi soru çözümü", 51, 3], ["Anayasa tekrar okuması 29-58. s.", 45, 26]
+    ];
+    const makeSeed = () => {
+      const day = blankDay();
+      day.tasks = seedTasks.map(([name, min, sec, category]) => ({ id: uid(), name, seconds: min * 60 + sec, category, completed: true }));
+      let total = 0;
+      day.laps = seedLaps.map(([name, min, sec], index) => { total += (min * 60 + sec) * 1000; return { id: uid(), number: index + 1, durationMs: (min * 60 + sec) * 1000, totalMs: total }; });
+      day.stopwatch.elapsedMs = total; day.stopwatch.lastLapTotalMs = total;
+      return day;
+    };
+    let state = { selectedDate: SEED_DATE, days: { [SEED_DATE]: makeSeed() } };
+    let tickHandle = null;
+    let draggedTaskId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) { saveState(); return; }
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.days) state = { selectedDate: parsed.selectedDate || SEED_DATE, days: parsed.days };
+      } catch (error) { console.warn("Kayıt okunamadı", error); }
+      ensureDay(state.selectedDate);
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function ensureDay(date = state.selectedDate) {
+      if (!state.days[date]) state.days[date] = blankDay();
+      const day = state.days[date];
+      day.tasks = Array.isArray(day.tasks) ? day.tasks : [];
+      day.laps = Array.isArray(day.laps) ? day.laps : [];
+      day.stopwatch = { ...blankDay().stopwatch, ...(day.stopwatch || {}) };
+      return day;
+    }
+    function currentDay() { return ensureDay(state.selectedDate); }
+    function currentElapsed(day = currentDay()) { return day.stopwatch.running && day.stopwatch.startedAt ? day.stopwatch.elapsedMs + Date.now() - day.stopwatch.startedAt : day.stopwatch.elapsedMs; }
+
+    /* -------------------- Biçimlendirme ve görünüm -------------------- */
+    function formatClock(ms, includeHundredths = false) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const hours = Math.floor(totalSeconds / 3600), minutes = Math.floor((totalSeconds % 3600) / 60), seconds = totalSeconds % 60;
+      const base = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+      return includeHundredths ? { base, hundredths: `,${pad(Math.floor((ms % 1000) / 10))}` } : base;
+    }
+    function formatDate(date) { return new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${date}T12:00:00`)); }
+    function dateShift(date, amount) { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + amount); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+    function dateKey(date = new Date()) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`; }
+    function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char])); }
+    function setText(id, value) { document.getElementById(id).textContent = value; }
+    function render() { renderDashboard(); renderTasks(); renderTimer(); renderPhoto(); }
+    function renderDashboard() {
+      const day = currentDay(), totalSeconds = day.tasks.reduce((sum, task) => sum + Math.max(0, Number(task.seconds) || 0), 0), completed = day.tasks.filter(task => task.completed).length, total = day.tasks.length, progress = total ? Math.round(completed / total * 100) : 0;
+      setText("dateLabel", formatDate(state.selectedDate)); document.getElementById("datePicker").value = state.selectedDate;
+      setText("totalDuration", formatClock(totalSeconds * 1000)); setText("taskCount", `${completed} / ${total}`); setText("taskCountSub", total ? `${total - completed} görev kaldı` : "Bugün için görev yok"); setText("progressText", `${progress}%`); document.getElementById("progressBar").style.width = `${progress}%`;
+      setText("taskTotalBadge", `${total} görev`); setText("taskMinutes", formatClock(totalSeconds * 1000));
+      const dates = Object.keys(state.days).filter(date => { const d = state.days[date]; return (d.tasks && d.tasks.length) || (d.laps && d.laps.length) || d.photo; }).sort();
+      const list = document.getElementById("savedDays"); list.innerHTML = dates.length ? dates.map(date => { const d = state.days[date]; const label = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "short" }).format(new Date(`${date}T12:00:00`)); return `<button class="day-chip ${date === state.selectedDate ? "active" : ""}" data-date="${date}"><b>${label}</b><small>${d.tasks?.length || 0} görev</small>${d.photo ? '<i class="photo-dot" title="Fotoğraf var"></i>' : ""}</button>`; }).join("") : '<span class="summary-sub">Henüz kayıtlı gün yok.</span>';
+      list.querySelectorAll(".day-chip").forEach(button => button.addEventListener("click", () => selectDate(button.dataset.date)));
+    }
+    function renderTasks() {
+      const list = document.getElementById("taskList"), tasks = currentDay().tasks;
+      if (!tasks.length) { list.innerHTML = '<div class="task-empty">Henüz görev yok.<br><span>Yukarıdaki satırdan ilk görevi ekleyin.</span></div>'; return; }
+      list.innerHTML = tasks.map((task, index) => { const minutes = Math.floor(task.seconds / 60), seconds = task.seconds % 60; return `<div class="task-row" draggable="true" data-id="${task.id}"><span class="drag-handle" title="Sürükleyerek taşı">⠿</span><input class="check" type="checkbox" data-action="complete" ${task.completed ? "checked" : ""} aria-label="${escapeHtml(task.name)} tamamlandı"><input class="task-name ${task.completed ? "done" : ""}" data-action="name" value="${escapeHtml(task.name)}" aria-label="Görev adı"><div class="time-fields"><label class="sr-only">Süre dakika</label><input class="time-input" type="text" inputmode="numeric" data-action="minutes" value="${pad(minutes)}:${pad(seconds)}" aria-label="Süre dakika ve saniye"></div><input class="task-category" data-action="category" value="${escapeHtml(task.category || "")}" placeholder="Etiket" aria-label="Kategori"><div class="task-actions"><button class="btn btn-ghost btn-icon" data-action="up" title="Yukarı taşı" ${index === 0 ? "disabled" : ""}>↑</button><button class="btn btn-danger btn-icon" data-action="delete" title="Sil">×</button></div></div>`; }).join("");
+      list.querySelectorAll(".task-row").forEach(row => { row.addEventListener("dragstart", () => { draggedTaskId = row.dataset.id; row.classList.add("dragging"); }); row.addEventListener("dragend", () => { draggedTaskId = null; row.classList.remove("dragging"); }); row.addEventListener("dragover", event => event.preventDefault()); row.addEventListener("drop", event => { event.preventDefault(); reorderTasks(draggedTaskId, row.dataset.id); }); });
+      list.querySelectorAll("[data-action]").forEach(element => element.addEventListener("change", handleTaskEdit));
+      list.querySelectorAll("[data-action=name], [data-action=category]").forEach(element => element.addEventListener("blur", handleTaskEdit));
+      list.querySelectorAll("[data-action=delete], [data-action=up]").forEach(element => element.addEventListener("click", handleTaskAction));
+    }
+    function handleTaskEdit(event) { const row = event.target.closest(".task-row"), task = currentDay().tasks.find(item => item.id === row.dataset.id); if (!task) return; const action = event.target.dataset.action; if (action === "complete") task.completed = event.target.checked; if (action === "name") task.name = event.target.value.trim() || "Adsız görev"; if (action === "category") task.category = event.target.value.trim(); if (action === "minutes") task.seconds = parseDurationInput(event.target.value); saveState(); render(); }
+    function parseDurationInput(value) { const clean = String(value).trim(); if (clean.includes(":")) { const parts = clean.split(":"); return Math.max(0, (Number(parts[0]) || 0) * 60 + clamp(Number(parts[1]) || 0, 0, 59)); } return Math.max(0, Number(clean) || 0) * 60; }
+    function handleTaskAction(event) { const row = event.target.closest(".task-row"), id = row.dataset.id, tasks = currentDay().tasks, index = tasks.findIndex(item => item.id === id); if (event.target.dataset.action === "delete") tasks.splice(index, 1); if (event.target.dataset.action === "up" && index > 0) [tasks[index - 1], tasks[index]] = [tasks[index], tasks[index - 1]]; saveState(); render(); }
+    function reorderTasks(fromId, toId) { if (!fromId || fromId === toId) return; const tasks = currentDay().tasks, from = tasks.findIndex(item => item.id === fromId), to = tasks.findIndex(item => item.id === toId); if (from < 0 || to < 0) return; const [item] = tasks.splice(from, 1); tasks.splice(to, 0, item); saveState(); render(); }
+    function renderTimer() { const day = currentDay(), elapsed = currentElapsed(day), display = formatClock(elapsed, true); setText("timerMain", display.base); setText("timerHundredths", display.hundredths); setText("timerState", day.stopwatch.running ? "Çalışıyor" : (elapsed ? "Durduruldu" : "Hazır")); const button = document.getElementById("startStopBtn"), lapButton = document.getElementById("lapResetBtn"); button.textContent = day.stopwatch.running ? "Durdur" : "Başlat"; button.classList.toggle("stop", day.stopwatch.running); button.classList.toggle("start", !day.stopwatch.running); lapButton.textContent = day.stopwatch.running ? "Tur" : "Sıfırla"; const list = document.getElementById("lapList"); const laps = [...day.laps].reverse(); list.innerHTML = laps.length ? laps.map(lap => `<div class="lap-row"><strong>${lap.number}. Tur</strong><span>Etap ${formatClock(lap.durationMs)} · Toplam ${formatClock(lap.totalMs)}</span><button class="btn btn-soft" data-add-lap="${lap.id}">＋ Göreve Ekle</button></div>`).join("") : '<div class="no-laps">Başlatıp Tur düğmesine basınca etapların burada görünür.</div>'; list.querySelectorAll("[data-add-lap]").forEach(btn => btn.addEventListener("click", () => addLapAsTask(btn.dataset.addLap))); }
+
+    /* -------------------- Tarih, görev ve kronometre olayları -------------------- */
+    function selectDate(date) { state.selectedDate = date; ensureDay(date); saveState(); render(); }
+    function addTask(name, seconds, category = "", completed = false) { const task = { id: uid(), name: name || "Adsız görev", seconds: Math.max(0, Number(seconds) || 0), category, completed }; currentDay().tasks.push(task); saveState(); render(); return task; }
+    function addLapAsTask(lapId) { const lap = currentDay().laps.find(item => item.id === lapId); if (!lap) return; addTask(`${lap.number}. Tur çalışması`, Math.round(lap.durationMs / 1000), "Kronometre", false); const last = document.querySelector("#taskList .task-row:last-child .task-name"); if (last) { last.focus(); last.select(); } showToast("Tur görevlere eklendi"); }
+    function toggleTimer() { const day = currentDay(); if (day.stopwatch.running) { day.stopwatch.elapsedMs = currentElapsed(day); day.stopwatch.running = false; day.stopwatch.startedAt = null; } else { day.stopwatch.startedAt = Date.now(); day.stopwatch.running = true; startTick(); } saveState(); render(); }
+    function recordLap() { const day = currentDay(); if (day.stopwatch.running) { const total = currentElapsed(day), duration = total - (day.stopwatch.lastLapTotalMs || 0); day.laps.push({ id: uid(), number: day.laps.length + 1, durationMs: duration, totalMs: total }); day.stopwatch.lastLapTotalMs = total; saveState(); render(); } else if (currentElapsed(day) > 0) { day.stopwatch.elapsedMs = 0; day.stopwatch.lastLapTotalMs = 0; day.laps = []; saveState(); render(); } }
+    function startTick() { if (tickHandle) return; tickHandle = setInterval(() => { if (currentDay().stopwatch.running) renderTimer(); else { clearInterval(tickHandle); tickHandle = null; } }, 47); }
+    function handleAddTask(event) { event.preventDefault(); const name = document.getElementById("newTaskName").value.trim(); const minutes = Number(document.getElementById("newTaskMin").value) || 0; const seconds = clamp(Number(document.getElementById("newTaskSec").value) || 0, 0, 59); const category = document.getElementById("newTaskCategory").value.trim(); if (!name) return; addTask(name, minutes * 60 + seconds, category); event.target.reset(); document.getElementById("newTaskMin").value = "0"; document.getElementById("newTaskSec").value = "0"; showToast("Görev eklendi"); }
+    function showToast(message) { const toast = document.getElementById("toast"); toast.textContent = message; toast.classList.add("show"); clearTimeout(showToast.timeout); showToast.timeout = setTimeout(() => toast.classList.remove("show"), 2200); }
+
+    /* -------------------- Fotoğraf sıkıştırma ve lightbox -------------------- */
+    function readPhoto(file) { if (!file || !file.type.startsWith("image/")) { showToast("Lütfen bir görsel dosyası seçin"); return; } const reader = new FileReader(); reader.onload = event => { const image = new Image(); image.onload = () => { const scale = Math.min(1, 1200 / image.width), canvas = document.createElement("canvas"); canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale); const context = canvas.getContext("2d"); context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0, canvas.width, canvas.height); currentDay().photo = { data: canvas.toDataURL("image/jpeg", .78), name: file.name, updatedAt: new Date().toISOString() }; saveState(); render(); showToast("Fotoğraf kaydedildi"); }; image.src = event.target.result; }; reader.readAsDataURL(file); }
+    function renderPhoto() { const preview = document.getElementById("photoPreview"), photo = currentDay().photo; preview.innerHTML = photo ? `<div class="photo-preview"><img id="previewImage" src="${photo.data}" alt="${escapeHtml(photo.name || "Gün ekran görüntüsü")}"><div class="photo-actions"><button class="btn btn-soft" id="replacePhoto">Değiştir</button><button class="btn btn-danger" id="deletePhoto">Sil</button></div></div>` : ""; if (photo) { document.getElementById("previewImage").addEventListener("click", () => { document.getElementById("lightboxImage").src = photo.data; document.getElementById("lightbox").classList.remove("hidden"); }); document.getElementById("replacePhoto").addEventListener("click", () => document.getElementById("photoInput").click()); document.getElementById("deletePhoto").addEventListener("click", () => { currentDay().photo = null; saveState(); render(); showToast("Fotoğraf silindi"); }); } }
+
+    /* -------------------- Yedekleme, içe aktarma ve uygulama başlangıcı -------------------- */
+    function exportData() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }), url = URL.createObjectURL(blob), link = document.createElement("a"); link.href = url; link.download = `calisma-programi-${state.selectedDate}.json`; link.click(); URL.revokeObjectURL(url); showToast("Yedek dosyası hazırlandı"); }
+    function importData(file) { if (!file) return; const reader = new FileReader(); reader.onload = event => { try { const imported = JSON.parse(event.target.result); if (!imported || !imported.days) throw new Error("Geçersiz veri"); state = { selectedDate: imported.selectedDate || SEED_DATE, days: imported.days }; ensureDay(state.selectedDate); saveState(); render(); showToast("Yedek yüklendi"); } catch (error) { showToast("Yedek dosyası okunamadı"); } }; reader.readAsText(file); }
+    function bindEvents() {
+      document.getElementById("previousDay").addEventListener("click", () => selectDate(dateShift(state.selectedDate, -1)));
+      document.getElementById("nextDay").addEventListener("click", () => selectDate(dateShift(state.selectedDate, 1)));
+      document.getElementById("todayBtn").addEventListener("click", () => selectDate(dateKey()));
+      document.getElementById("datePicker").addEventListener("change", event => event.target.value && selectDate(event.target.value));
+      document.getElementById("addTaskForm").addEventListener("submit", handleAddTask);
+      document.getElementById("startStopBtn").addEventListener("click", toggleTimer); document.getElementById("lapResetBtn").addEventListener("click", recordLap);
+      document.getElementById("exportBtn").addEventListener("click", exportData); document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importInput").click()); document.getElementById("importInput").addEventListener("change", event => { importData(event.target.files[0]); event.target.value = ""; }); document.getElementById("printBtn").addEventListener("click", () => window.print());
+      document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => { document.querySelectorAll(".tab").forEach(item => { item.classList.remove("active"); item.setAttribute("aria-selected", "false"); }); document.querySelectorAll('[role="tabpanel"]').forEach(panel => panel.classList.add("hidden")); tab.classList.add("active"); tab.setAttribute("aria-selected", "true"); document.getElementById(tab.dataset.panel).classList.remove("hidden"); }));
+      const drop = document.getElementById("dropZone"), input = document.getElementById("photoInput"); drop.addEventListener("click", () => input.click()); drop.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") input.click(); }); drop.addEventListener("dragover", event => { event.preventDefault(); drop.classList.add("dragover"); }); drop.addEventListener("dragleave", () => drop.classList.remove("dragover")); drop.addEventListener("drop", event => { event.preventDefault(); drop.classList.remove("dragover"); readPhoto(event.dataTransfer.files[0]); }); input.addEventListener("change", event => { readPhoto(event.target.files[0]); input.value = ""; });
+      document.getElementById("closeLightbox").addEventListener("click", () => document.getElementById("lightbox").classList.add("hidden")); document.getElementById("lightbox").addEventListener("click", event => { if (event.target.id === "lightbox") event.currentTarget.classList.add("hidden"); }); document.addEventListener("keydown", event => { if (event.key === "Escape") document.getElementById("lightbox").classList.add("hidden"); });
+    }
+
+    /* Tarayıcı otomasyonu / manuel kontrol için küçük, bağımlılıksız test API'si. */
+    window.__appTest = { getState: () => JSON.parse(JSON.stringify(state)), selectDate, addTask, formatClock, parseDurationInput, currentElapsed, toggleTimer, recordLap, addLapAsTask };
+    loadState(); bindEvents(); render(); if (currentDay().stopwatch.running) startTick();
+  </script>
+</body>
+</html>
